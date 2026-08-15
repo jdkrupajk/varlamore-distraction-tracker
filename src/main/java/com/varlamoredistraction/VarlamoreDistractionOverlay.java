@@ -1,0 +1,99 @@
+/*
+ * Copyright (c) 2026, Joe Krupa
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ * ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+ * (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+ * LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ * ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+ * SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+package com.varlamoredistraction;
+
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Graphics2D;
+import java.util.OptionalInt;
+import net.runelite.client.ui.overlay.OverlayPanel;
+import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.ui.overlay.components.LineComponent;
+import net.runelite.client.ui.overlay.components.TitleComponent;
+
+/**
+ * Compact in-game readout: the world you are standing on, and the one worth hopping to.
+ * <p>
+ * Off by default. Other Varlamore thieving plugins draw their own single-world timer, and two
+ * overlays counting the same seconds is worse than one.
+ */
+class VarlamoreDistractionOverlay extends OverlayPanel
+{
+	private final VarlamoreDistractionPlugin plugin;
+	private final VarlamoreDistractionConfig config;
+
+	VarlamoreDistractionOverlay(VarlamoreDistractionPlugin plugin, VarlamoreDistractionConfig config)
+	{
+		super(plugin);
+
+		this.plugin = plugin;
+		this.config = config;
+
+		setPosition(OverlayPosition.TOP_LEFT);
+		panelComponent.setPreferredSize(new Dimension(140, 0));
+	}
+
+	@Override
+	public Dimension render(Graphics2D graphics)
+	{
+		if (!config.showOverlay())
+		{
+			return null;
+		}
+
+		final WorldTimer here = plugin.currentWorldTimer();
+		final OptionalInt best = plugin.bestTarget();
+
+		if (here == null && !best.isPresent())
+		{
+			return null;
+		}
+
+		panelComponent.getChildren().clear();
+		panelComponent.getChildren().add(TitleComponent.builder()
+			.text("Distraction")
+			.color(Color.WHITE)
+			.build());
+
+		if (here != null)
+		{
+			panelComponent.getChildren().add(LineComponent.builder()
+				.left("This world")
+				.right(VarlamoreDistractionPlugin.formatElapsed(here, config))
+				.rightColor(VarlamoreDistractionPlugin.colourFor(here.getState(), config))
+				.build());
+		}
+
+		if (best.isPresent() && (here == null || best.getAsInt() != plugin.getCurrentWorld()))
+		{
+			panelComponent.getChildren().add(LineComponent.builder()
+				.left("Hop to")
+				.right("W" + best.getAsInt())
+				.build());
+		}
+
+		return super.render(graphics);
+	}
+}
