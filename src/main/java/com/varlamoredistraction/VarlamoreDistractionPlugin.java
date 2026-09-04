@@ -100,7 +100,6 @@ public class VarlamoreDistractionPlugin extends Plugin
 
 	private static final int DISPLAY_SWITCHER_MAX_ATTEMPTS = 3;
 	private static final long REFRESH_PERIOD_MS = 500L;
-	private static final long POLL_PERIOD_MS = 10_000L;
 
 	@Inject
 	private Client client;
@@ -122,9 +121,6 @@ public class VarlamoreDistractionPlugin extends Plugin
 
 	@Inject
 	private VarlamoreDistractionConfig config;
-
-	@Inject
-	private DistractionService distractionService;
 
 	@Inject
 	private Notifier notifier;
@@ -153,9 +149,6 @@ public class VarlamoreDistractionPlugin extends Plugin
 
 	/** Cached so the refresh task never touches the client from another thread. */
 	private volatile int currentWorld;
-
-	private volatile int pendingReport;
-	private long lastPollMillis;
 
 	private net.runelite.api.World quickHopTargetWorld;
 	private int displaySwitcherAttempts;
@@ -218,8 +211,6 @@ public class VarlamoreDistractionPlugin extends Plugin
 		resetSceneState();
 		resetQuickHop();
 		lastStates.clear();
-		pendingReport = 0;
-		lastPollMillis = 0L;
 		currentWorld = 0;
 	}
 
@@ -393,15 +384,6 @@ public class VarlamoreDistractionPlugin extends Plugin
 		if (applied)
 		{
 			log.debug("Distraction on world {} via {} in region {}", world, via, currentRegion());
-
-			// Queued here, from the same `world` the tracker just recorded. Reading it from the
-			// cached currentWorld field instead would be a second source of truth for one value,
-			// and since 0 doubles as the "nothing to report" sentinel, any disagreement would stop
-			// reports silently rather than failing visibly.
-			if (source == DistractionSource.EXACT_LOCAL && config.shareDistractions())
-			{
-				pendingReport = world;
-			}
 		}
 		else
 		{
@@ -543,7 +525,6 @@ public class VarlamoreDistractionPlugin extends Plugin
 		try
 		{
 			final long now = System.currentTimeMillis();
-			maybeExchange(now);
 
 			final List<WorldTimer> rows;
 			synchronized (trackerLock)
@@ -564,36 +545,6 @@ public class VarlamoreDistractionPlugin extends Plugin
 		{
 			log.debug("Refresh failed", e);
 		}
-	}
-
-	private void maybeExchange(long now)
-	{
-		if (!config.shareDistractions())
-		{
-			return;
-		}
-
-		final String url = config.serverUrl();
-		if (url == null || url.trim().isEmpty())
-		{
-			return;
-		}
-
-		final int report = pendingReport;
-		if (report == 0 && now - lastPollMillis < POLL_PERIOD_MS)
-		{
-			return;
-		}
-
-		lastPollMillis = now;
-		pendingReport = 0;
-
-		distractionService.exchange(url.trim(), report == 0 ? null : report, board -> {
-			synchronized (trackerLock)
-			{
-				tracker.mergeCrowd(board);
-			}
-		});
 	}
 
 	/**

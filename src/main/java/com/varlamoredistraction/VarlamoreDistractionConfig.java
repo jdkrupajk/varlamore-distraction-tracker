@@ -37,15 +37,6 @@ public interface VarlamoreDistractionConfig extends Config
 {
 	String GROUP = "varlamore-distraction-tracker";
 
-	/**
-	 * The deployed sharing service. Blank would mean sharing is unavailable.
-	 * <p>
-	 * This is baked in rather than left to the user because a Hub release has to work out of the
-	 * box for people who will never open this field. It is effectively permanent once published -
-	 * changing it silently drops crowd data for every already-installed copy until they update.
-	 */
-	String DEFAULT_SERVER_URL = "https://varlamore-distraction.varlamore-distraction-service.workers.dev";
-
 	@ConfigSection(
 		name = "Timing",
 		description = "When each colour band starts, in seconds since the distraction.",
@@ -59,13 +50,6 @@ public interface VarlamoreDistractionConfig extends Config
 		position = 90
 	)
 	String colorSection = "colors";
-
-	@ConfigSection(
-		name = "Sharing",
-		description = "Optional pooling of distraction timings with other players.",
-		position = 50
-	)
-	String sharingSection = "sharing";
 
 	@ConfigItem(
 		keyName = "showOverlay",
@@ -232,33 +216,5 @@ public interface VarlamoreDistractionConfig extends Config
 	default Color missedColor()
 	{
 		return Color.GRAY;
-	}
-
-	@ConfigItem(
-		keyName = "shareDistractions",
-		name = "Share distraction timings",
-		description = "Pool distraction timings with other players running this plugin, so you can "
-			+ "see worlds you have not visited yourself. Sends only the world number of a "
-			+ "distraction you saw - never anything about you or any other player.",
-		warning = "This feature submits your IP address to a 3rd-party server not controlled or "
-			+ "verified by RuneLite developers",
-		position = 51,
-		section = sharingSection
-	)
-	default boolean shareDistractions()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "serverUrl",
-		name = "Sharing server",
-		description = "Base URL of the sharing service. Leave as-is unless you are running your own.",
-		position = 52,
-		section = sharingSection
-	)
-	default String serverUrl()
-	{
-		return DEFAULT_SERVER_URL;
 	}
 }

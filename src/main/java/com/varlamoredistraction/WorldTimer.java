@@ -48,9 +48,4 @@ class WorldTimer
 	{
 		return source.isApproximate();
 	}
-
-	boolean isRemote()
-	{
-		return source.isRemote();
-	}
 }

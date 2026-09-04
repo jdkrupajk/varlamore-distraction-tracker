@@ -24,9 +24,7 @@
  */
 package com.varlamoredistraction;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.OptionalInt;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
@@ -191,7 +189,7 @@ public class DistractionTrackerTest
 	}
 
 	@Test
-	public void bothEstimateTiersRenderAsApproximateAndNeitherIsRemote()
+	public void bothEstimateTiersRenderAsApproximate()
 	{
 		tracker.record(301, T0, DistractionSource.ESTIMATED_FROM_END);
 		tracker.record(302, T0, DistractionSource.APPROXIMATE_LOCAL);
@@ -200,7 +198,6 @@ public class DistractionTrackerTest
 		{
 			final WorldTimer row = tracker.forWorld(world, T0, DEFAULTS);
 			assertTrue(row.isApproximate());
-			assertFalse(row.isRemote());
 		}
 	}
 
@@ -213,36 +210,18 @@ public class DistractionTrackerTest
 		assertEquals(DistractionSource.EXACT_LOCAL, tracker.forWorld(302, at(3), DEFAULTS).getSource());
 	}
 
-	@Test
-	public void crowdReportBeatsAnApproximateLocalGuessOfTheSameDistraction()
-	{
-		tracker.record(302, T0, DistractionSource.APPROXIMATE_LOCAL);
-		tracker.record(302, at(3), DistractionSource.CROWD);
-
-		assertEquals(DistractionSource.CROWD, tracker.forWorld(302, at(3), DEFAULTS).getSource());
-	}
-
-	@Test
-	public void crowdReportLosesToOurOwnExactObservationOfTheSameDistraction()
-	{
-		tracker.record(302, T0, DistractionSource.EXACT_LOCAL);
-		tracker.record(302, at(3), DistractionSource.CROWD);
-
-		assertEquals(DistractionSource.EXACT_LOCAL, tracker.forWorld(302, at(3), DEFAULTS).getSource());
-	}
-
 	// --- merge across cycles ------------------------------------------------------------------
 
 	@Test
 	public void aLaterCycleWinsRegardlessOfSource()
 	{
-		// We saw this world fire, then left. Someone still standing there saw the next one.
-		// Their report is 90s newer, far past the same-cycle window, so it must be a new cycle.
+		// A second reading 90s later sits far past the same-cycle window, so it must describe
+		// the next cycle - and the newer stamp wins even though its source is less trusted.
 		tracker.record(302, T0, DistractionSource.EXACT_LOCAL);
-		tracker.record(302, at(90), DistractionSource.CROWD);
+		tracker.record(302, at(90), DistractionSource.ESTIMATED_FROM_END);
 
 		final WorldTimer row = tracker.forWorld(302, at(90), DEFAULTS);
-		assertEquals(DistractionSource.CROWD, row.getSource());
+		assertEquals(DistractionSource.ESTIMATED_FROM_END, row.getSource());
 		assertEquals(0L, row.getElapsedSeconds());
 	}
 
@@ -282,7 +261,7 @@ public class DistractionTrackerTest
 	public void aStaleReportOfAnEarlierCycleIsIgnored()
 	{
 		tracker.record(302, at(90), DistractionSource.EXACT_LOCAL);
-		tracker.record(302, T0, DistractionSource.CROWD);
+		tracker.record(302, T0, DistractionSource.ESTIMATED_FROM_END);
 
 		assertEquals(0L, tracker.forWorld(302, at(90), DEFAULTS).getElapsedSeconds());
 	}
@@ -358,27 +337,6 @@ public class DistractionTrackerTest
 		tracker.record(303, at(-105), DistractionSource.EXACT_LOCAL);
 
 		assertEquals(OptionalInt.empty(), tracker.bestTarget(T0, DEFAULTS));
-	}
-
-	// --- crowd board ---------------------------------------------------------------------------
-
-	@Test
-	public void mergeCrowdAddsUnknownWorldsAndLeavesLocalOnesAlone()
-	{
-		tracker.record(302, T0, DistractionSource.EXACT_LOCAL);
-
-		final Map<Integer, Long> board = new HashMap<>();
-		board.put(302, at(2));
-		board.put(305, at(-30));
-		tracker.mergeCrowd(board);
-
-		assertEquals(2, tracker.size());
-		assertEquals(DistractionSource.EXACT_LOCAL, tracker.forWorld(302, at(2), DEFAULTS).getSource());
-
-		final WorldTimer remote = tracker.forWorld(305, T0, DEFAULTS);
-		assertEquals(DistractionSource.CROWD, remote.getSource());
-		assertTrue(remote.isRemote());
-		assertEquals(30L, remote.getElapsedSeconds());
 	}
 
 	@Test

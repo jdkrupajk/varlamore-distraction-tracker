@@ -169,10 +169,6 @@ class VarlamoreDistractionPanel extends PluginPanel
 
 	private String hintText()
 	{
-		if (config.shareDistractions() && config.serverUrl().trim().isEmpty())
-		{
-			return "<html><br>Sharing is on but no server is set.</html>";
-		}
 		return "<html><br>Click a world to hop. Aim to arrive before "
 			+ config.approachingAt() + "s.</html>";
 	}
@@ -252,8 +248,7 @@ class VarlamoreDistractionPanel extends PluginPanel
 			}
 
 			final String name = "W" + row.getWorld()
-				+ (isCurrent ? " (current)" : "")
-				+ (row.isRemote() ? " •" : "");
+				+ (isCurrent ? " (current)" : "");
 			worldLabel.setText(name);
 			worldLabel.setForeground(isCurrent ? Color.WHITE : ColorScheme.LIGHT_GRAY_COLOR);
 			worldLabel.setFont(isCurrent
@@ -272,10 +267,6 @@ class VarlamoreDistractionPanel extends PluginPanel
 			if (isCurrent)
 			{
 				sb.append(" (you are here)");
-			}
-			if (row.isRemote())
-			{
-				sb.append("<br>Reported by another player");
 			}
 			if (row.isApproximate())
 			{

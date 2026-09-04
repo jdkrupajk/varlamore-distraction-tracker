@@ -54,9 +54,6 @@ class DistractionTracker
 	 */
 	static final int MIN_INTERVAL_SECONDS = 84;
 
-	/** The other end of the same window. Used by the sharing service to reject impossible reports. */
-	static final int MAX_INTERVAL_SECONDS = 99;
-
 	/**
 	 * How far apart two stamps must be before they describe different distractions rather than one
 	 * distraction measured twice.
@@ -83,9 +80,8 @@ class DistractionTracker
 	 * <p>
 	 * The merge rule leans on the 84 second floor above. If the incoming stamp is at least one
 	 * minimum interval away from what we already hold, it must belong to a later cycle, so the
-	 * newer stamp wins outright no matter where it came from - a crowd report of a distraction that
-	 * happened after we left a world is better information than our own stale one. Otherwise both
-	 * stamps describe the same distraction, and the more precise source wins.
+	 * newer stamp wins outright however precise the older reading was. Otherwise both stamps
+	 * describe the same distraction, and the more precise source wins.
 	 */
 	boolean record(int world, long stampMillis, DistractionSource source)
 	{
@@ -122,18 +118,6 @@ class DistractionTracker
 		// fire together, and a citizen's interacting state registers a couple of ticks after the
 		// chat message, so taking the newer reading would drag the stamp forward every cycle.
 		return incoming.stampMillis < existing.stampMillis;
-	}
-
-	/**
-	 * Fold in a board from the sharing service. Keys are world numbers, values are stamps already
-	 * converted to this machine's clock by {@link DistractionService}.
-	 */
-	void mergeCrowd(Map<Integer, Long> stampsByWorld)
-	{
-		for (Map.Entry<Integer, Long> entry : stampsByWorld.entrySet())
-		{
-			record(entry.getKey(), entry.getValue(), DistractionSource.CROWD);
-		}
 	}
 
 	/**

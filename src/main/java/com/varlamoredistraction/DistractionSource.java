@@ -31,10 +31,8 @@ import lombok.Getter;
  * Where a distraction timestamp came from, ordered by how much we trust its precision.
  * <p>
  * {@link #EXACT_LOCAL} is the chat message printing on the tick the distraction begins, so it is
- * accurate to one tick. {@link #CROWD} is another player's exact observation, stamped by the server
- * rather than by their machine, so it is equally precise but second-hand. {@link #APPROXIMATE_LOCAL}
- * is inferred from a distraction that was already running when we arrived, which only bounds the
- * start to somewhere in the preceding ~24 seconds.
+ * accurate to one tick. {@link #APPROXIMATE_LOCAL} is inferred from a distraction that was already
+ * running when we arrived, which only bounds the start to somewhere in the preceding ~24 seconds.
  * <p>
  * {@link #ESTIMATED_FROM_END} sits between them. Watching a distraction finish and subtracting its
  * length pins the start to within a couple of seconds - far better than the ~12s of a mid-flight
@@ -51,16 +49,12 @@ import lombok.Getter;
 @Getter
 enum DistractionSource
 {
-	EXACT_LOCAL(0, false, false),
-	CROWD(1, true, false),
-	ESTIMATED_FROM_END(2, false, true),
-	APPROXIMATE_LOCAL(3, false, true);
+	EXACT_LOCAL(0, false),
+	ESTIMATED_FROM_END(1, true),
+	APPROXIMATE_LOCAL(2, true);
 
 	/** Lower is more trusted. */
 	private final int precedence;
-
-	/** True if this reading came from another player via the sharing service. */
-	private final boolean remote;
 
 	/** True if the start was inferred rather than witnessed. Rendered with a leading ~. */
 	private final boolean approximate;

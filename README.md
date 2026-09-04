@@ -65,19 +65,6 @@ Estimates are always replaced by a real observation of the same distraction. The
 badly timed hop still teaches you something about the world you landed on. Turn them off with
 *Estimate missed distractions*.
 
-## Sharing (optional, off by default)
-
-Tick **Share distraction timings** and the plugin pools timings with other players running it, so the
-list can include worlds you have not personally visited. It sends **only the world number** of a
-distraction you saw — never anything about you or any other player.
-
-The service is at [`../varlamore-distraction-service`](../varlamore-distraction-service): a single
-Cloudflare Durable Object holding an in-memory map that expires after two minutes. There is no
-database and nothing is persisted. See its README for the contract and the abuse handling.
-
-Note that a shared datum dies in under 99 seconds, so the board only ever shows worlds someone is
-standing in the bazaar on **right now**. Its usefulness scales with concurrent users, not installs.
-
 ## Requirements
 
 50 Thieving and Children of the Sun, per the wiki — the plugin itself has no requirements, but there
