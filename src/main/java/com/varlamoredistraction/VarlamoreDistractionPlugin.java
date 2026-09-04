@@ -53,13 +53,10 @@ import net.runelite.api.events.GameTick;
 import net.runelite.api.events.NpcDespawned;
 import net.runelite.api.events.NpcSpawned;
 import net.runelite.api.ChatMessageType;
-import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.Notifier;
-import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.Notification;
 import net.runelite.client.eventbus.Subscribe;
-import net.runelite.client.game.WorldService;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
@@ -67,9 +64,6 @@ import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.ImageUtil;
 import net.runelite.client.util.Text;
-import net.runelite.client.util.WorldUtil;
-import net.runelite.http.api.worlds.World;
-import net.runelite.http.api.worlds.WorldResult;
 
 @Slf4j
 @PluginDescriptor(
@@ -98,23 +92,16 @@ public class VarlamoreDistractionPlugin extends Plugin
 
 	private static final String WEALTHY_CITIZEN = "Wealthy citizen";
 
-	private static final int DISPLAY_SWITCHER_MAX_ATTEMPTS = 3;
 	private static final long REFRESH_PERIOD_MS = 500L;
 
 	@Inject
 	private Client client;
 
 	@Inject
-	private ClientThread clientThread;
-
-	@Inject
 	private ClientToolbar clientToolbar;
 
 	@Inject
 	private OverlayManager overlayManager;
-
-	@Inject
-	private WorldService worldService;
 
 	@Inject
 	private ScheduledExecutorService executor;
@@ -150,9 +137,6 @@ public class VarlamoreDistractionPlugin extends Plugin
 	/** Cached so the refresh task never touches the client from another thread. */
 	private volatile int currentWorld;
 
-	private net.runelite.api.World quickHopTargetWorld;
-	private int displaySwitcherAttempts;
-
 	@Provides
 	VarlamoreDistractionConfig provideConfig(ConfigManager configManager)
 	{
@@ -162,7 +146,7 @@ public class VarlamoreDistractionPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
-		panel = new VarlamoreDistractionPanel(this, config);
+		panel = new VarlamoreDistractionPanel(config);
 
 		final BufferedImage icon = ImageUtil.loadImageResource(VarlamoreDistractionPlugin.class, "icon.png");
 		navButton = NavigationButton.builder()
@@ -209,7 +193,6 @@ public class VarlamoreDistractionPlugin extends Plugin
 		}
 
 		resetSceneState();
-		resetQuickHop();
 		lastStates.clear();
 		currentWorld = 0;
 	}
@@ -278,7 +261,6 @@ public class VarlamoreDistractionPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
-		handleQuickHop();
 		trackCitizens();
 	}
 
@@ -435,85 +417,6 @@ public class VarlamoreDistractionPlugin extends Plugin
 		citizens.clear();
 		distracted.clear();
 		seenIdle.clear();
-	}
-
-	// --- hopping --------------------------------------------------------------------------------
-
-	/**
-	 * Called from the panel on the Swing thread. The world list lookup can block on its first call,
-	 * so it runs on the executor, and only the client calls hop back to the client thread.
-	 */
-	void hopTo(int worldId)
-	{
-		executor.execute(() -> {
-			final WorldResult result = worldService.getWorlds();
-			if (result == null)
-			{
-				log.debug("World list unavailable, cannot hop to {}", worldId);
-				return;
-			}
-
-			final World world = result.findWorld(worldId);
-			if (world == null)
-			{
-				log.debug("World {} not in the world list", worldId);
-				return;
-			}
-
-			clientThread.invokeLater(() -> beginHop(world));
-		});
-	}
-
-	private void beginHop(World world)
-	{
-		final net.runelite.api.World rsWorld = client.createWorld();
-		rsWorld.setActivity(world.getActivity());
-		rsWorld.setAddress(world.getAddress());
-		rsWorld.setId(world.getId());
-		rsWorld.setPlayerCount(world.getPlayers());
-		rsWorld.setLocation(world.getLocation());
-		rsWorld.setTypes(WorldUtil.toWorldTypes(world.getTypes()));
-
-		if (client.getGameState() == GameState.LOGIN_SCREEN)
-		{
-			client.changeWorld(rsWorld);
-			return;
-		}
-
-		// hopToWorld only works once the world switcher interface is loaded, so the actual hop is
-		// finished off in handleQuickHop() on a later tick.
-		quickHopTargetWorld = rsWorld;
-		displaySwitcherAttempts = 0;
-	}
-
-	private void handleQuickHop()
-	{
-		if (quickHopTargetWorld == null)
-		{
-			return;
-		}
-
-		if (client.getWidget(InterfaceID.Worldswitcher.BUTTONS) == null)
-		{
-			client.openWorldHopper();
-
-			if (++displaySwitcherAttempts >= DISPLAY_SWITCHER_MAX_ATTEMPTS)
-			{
-				log.debug("Failed to quick-hop after {} attempts", displaySwitcherAttempts);
-				resetQuickHop();
-			}
-		}
-		else
-		{
-			client.hopToWorld(quickHopTargetWorld);
-			resetQuickHop();
-		}
-	}
-
-	private void resetQuickHop()
-	{
-		quickHopTargetWorld = null;
-		displaySwitcherAttempts = 0;
 	}
 
 	// --- refresh --------------------------------------------------------------------------------

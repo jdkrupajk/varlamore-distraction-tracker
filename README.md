@@ -32,7 +32,7 @@ A sidebar listing each tracked world, most urgent first, counting up from its la
 | past 99s | Gray | `99+` | Missed it; phase unknown until re-observed |
 | past 120s | — | — | Dropped from the list |
 
-Every threshold and colour is configurable. Click a row to hop to that world. The world you are
+Every threshold and colour is configurable. The world you are
 standing on is pinned to the top and marked `(current)`.
 
 **The green band counts down; every other band counts up.** That asymmetry is deliberate: a

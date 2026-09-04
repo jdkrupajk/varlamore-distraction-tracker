@@ -26,11 +26,8 @@ package com.varlamoredistraction;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -46,7 +43,7 @@ import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
 
 /**
- * The sidebar. One row per tracked world, most urgent at the top, click a row to hop to it.
+ * The sidebar. One row per tracked world, most urgent at the top.
  * <p>
  * Rows are only rebuilt when the ordering changes; otherwise the existing labels are updated in
  * place. At a 500ms refresh a full rebuild every tick would flicker and would fight the user's mouse
@@ -54,7 +51,6 @@ import net.runelite.client.ui.PluginPanel;
  */
 class VarlamoreDistractionPanel extends PluginPanel
 {
-	private final VarlamoreDistractionPlugin plugin;
 	private final VarlamoreDistractionConfig config;
 
 	private final JPanel rowContainer = new JPanel();
@@ -64,11 +60,10 @@ class VarlamoreDistractionPanel extends PluginPanel
 	private final Map<Integer, WorldRow> rowsByWorld = new HashMap<>();
 	private List<Integer> lastOrder = new ArrayList<>();
 
-	VarlamoreDistractionPanel(VarlamoreDistractionPlugin plugin, VarlamoreDistractionConfig config)
+	VarlamoreDistractionPanel(VarlamoreDistractionConfig config)
 	{
 		super(false);
 
-		this.plugin = plugin;
 		this.config = config;
 
 		setLayout(new BorderLayout(0, 6));
@@ -169,7 +164,7 @@ class VarlamoreDistractionPanel extends PluginPanel
 
 	private String hintText()
 	{
-		return "<html><br>Click a world to hop. Aim to arrive before "
+		return "<html><br>Hop to the top world before it reaches "
 			+ config.approachingAt() + "s.</html>";
 	}
 
@@ -180,20 +175,20 @@ class VarlamoreDistractionPanel extends PluginPanel
 
 		for (WorldTimer row : rows)
 		{
-			final WorldRow component = new WorldRow(row.getWorld());
+			final WorldRow component = new WorldRow();
 			rowsByWorld.put(row.getWorld(), component);
 			rowContainer.add(component);
 		}
 	}
 
-	/** One clickable world line: number on the left, elapsed time on the right. */
+	/** One world line: number on the left, elapsed time on the right. */
 	private final class WorldRow extends JPanel
 	{
 		private final JLabel worldLabel = new JLabel();
 		private final JLabel timeLabel = new JLabel();
 		private boolean current;
 
-		private WorldRow(int world)
+		private WorldRow()
 		{
 			// BorderLayout rather than a two-column grid: "W302 (current)" is much wider than "45s",
 			// and an even split clips it.
@@ -202,7 +197,6 @@ class VarlamoreDistractionPanel extends PluginPanel
 				BorderFactory.createEmptyBorder(0, 0, 3, 0),
 				new EmptyBorder(4, 6, 4, 6)));
 			setBackground(ColorScheme.DARKER_GRAY_COLOR);
-			setCursor(new Cursor(Cursor.HAND_CURSOR));
 			setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
 
 			worldLabel.setFont(FontManager.getRunescapeSmallFont());
@@ -211,27 +205,6 @@ class VarlamoreDistractionPanel extends PluginPanel
 
 			add(worldLabel, BorderLayout.WEST);
 			add(timeLabel, BorderLayout.EAST);
-
-			addMouseListener(new MouseAdapter()
-			{
-				@Override
-				public void mouseClicked(MouseEvent e)
-				{
-					plugin.hopTo(world);
-				}
-
-				@Override
-				public void mouseEntered(MouseEvent e)
-				{
-					setBackground(ColorScheme.DARK_GRAY_HOVER_COLOR);
-				}
-
-				@Override
-				public void mouseExited(MouseEvent e)
-				{
-					setBackground(restingBackground());
-				}
-			});
 		}
 
 		private Color restingBackground()
